@@ -21,7 +21,10 @@ const ArrowRightIcon = () => (
   </svg>
 );
 
-export default function CoursePage() {
+export default async function CoursePage() {
+  // Static placeholder courses while backend (Strapi) is removed
+  const strapiCourses: any[] = [];
+
   return (
     <div className="flex flex-col items-center bg-secondary-100 min-h-screen">
       <Navbar />
@@ -157,6 +160,26 @@ export default function CoursePage() {
         <div className="mb-10 text-center md:text-left flex flex-col items-start w-full">
           <h2 className="text-3xl md:text-4xl font-bold text-secondary-full font-inter">Compiti e materiali</h2>
         </div>
+
+        {/* --- STRAPI TEST SECCION --- */}
+        {strapiCourses.length > 0 && (
+          <div className="mb-8 p-6 bg-green-50 border border-green-200 rounded-xl w-full">
+            <h3 className="text-xl font-bold text-green-800 mb-4">Cursos desde Strapi CMS (Prueba)</h3>
+            <div className="flex flex-col gap-4">
+              {strapiCourses.map((c: any) => (
+                <div key={c.id || c.documentId} className="bg-white border border-green-300 rounded-xl p-4 flex flex-col gap-2 shadow-sm">
+                  <h4 className="text-lg font-bold text-secondary-full">{c.title}</h4>
+                  {c.description && <p className="text-secondary-400">{c.description}</p>}
+                  <div className="flex gap-2">
+                    {c.level && <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full font-bold">Nivel: {c.level}</span>}
+                    {c.duration && <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full font-bold">Duración: {c.duration}</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {/* --- FIN STRAPI TEST --- */}
         
         <div className="flex flex-col gap-4">
           {[
