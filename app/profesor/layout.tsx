@@ -27,7 +27,7 @@ export default function ProfesorLayout({ children }: { children: React.ReactNode
     }
   }, [status, session, router]);
 
-  if (status === "loading" || !session) {
+  if (status === "loading" || !session?.user) {
     return (
       <div className="flex justify-center items-center h-screen bg-secondary-100">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-full"></div>

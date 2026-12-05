@@ -289,14 +289,14 @@ export default function EstudianteTestPage() {
     
     // 1. Extract block-style footnotes: [^id]: ... :[^id]
     const blockFootnoteRegex = /(?:^|\n)\[\^([^\]]+)\]:\s*([\s\S]*?)\s*:\[\^\1\]/g;
-    cleanContent = rawContent.replace(blockFootnoteRegex, (match, id, content) => {
+    cleanContent = rawContent.replace(blockFootnoteRegex, (_match: string, id: string, content: string) => {
       extractedFootnotes[id] = content.trim();
       return ""; // Remove from main text
     });
 
     // 2. Extract inline-style footnotes (fallback): [^id]: ... (until double newline)
     const inlineFootnoteRegex = /(?:^|\n)\[\^([^\]]+)\]:?\s*([\s\S]*?)(?=\n\s*\n|\n\[\^|$)/g;
-    cleanContent = cleanContent.replace(inlineFootnoteRegex, (match, id, content) => {
+    cleanContent = cleanContent.replace(inlineFootnoteRegex, (_match: string, id: string, content: string) => {
       if (!extractedFootnotes[id]) {
         extractedFootnotes[id] = content.trim();
       }
