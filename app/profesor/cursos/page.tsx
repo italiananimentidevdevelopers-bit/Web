@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import { uploadFile } from "@/lib/upload";
 
 export default function ProfesorCursos() {
   const { data: session } = useSession();
@@ -39,18 +40,9 @@ export default function ProfesorCursos() {
 
     try {
       if (coverFile) {
-        const formData = new FormData();
-        formData.append("file", coverFile);
-        
-        const uploadRes = await fetch("/api/upload", {
-          method: "POST",
-          body: formData
-        });
-        
-        if (uploadRes.ok) {
-          const uploadData = await uploadRes.json();
-          coverUrl = uploadData.url;
-        } else {
+        try {
+          coverUrl = await uploadFile(coverFile, "covers");
+        } catch {
           alert("Error al subir la portada");
           setIsSaving(false);
           return;

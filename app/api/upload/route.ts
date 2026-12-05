@@ -1,42 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { supabaseAdmin, STORAGE_BUCKET } from "@/lib/supabase-admin";
 
+const ALLOWED_FOLDERS = new Set(["covers", "podcasts", "images", "misc"]);
+
+// Emite una URL firmada para que el navegador suba el archivo directo a Supabase Storage.
 export async function POST(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  const role = (session?.user as any)?.role;
+  if (!session || (role !== "PROFESOR" && role !== "ADMIN")) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
   try {
-    const formData = await req.formData();
-    const file = formData.get("file") as File | null;
-
-    if (!file) {
-      return NextResponse.json({ error: "No se recibió ningún archivo." }, { status: 400 });
+    const { filename, folder } = await req.json();
+    if (!filename || typeof filename !== "string") {
+      return NextResponse.json({ error: "Falta el nombre del archivo." }, { status: 400 });
     }
+    const dir = ALLOWED_FOLDERS.has(folder) ? folder : "misc";
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    
-    // Asegurarse de que el directorio existe
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "podcasts");
-    try {
-      await mkdir(uploadDir, { recursive: true });
-    } catch (e) {
-      // Ignorar si el directorio ya existe
-    }
-
-    // Crear un nombre único para el archivo
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    // Limpiar el nombre original (eliminar espacios y caracteres especiales básicos)
-    const originalName = file.name.replace(/[^a-zA-Z0-9.\-]/g, "_");
-    const filename = `${uniqueSuffix}-${originalName}`;
-    const filePath = path.join(uploadDir, filename);
+    const safeName = filename.replace(/[^a-zA-Z0-9.\-]/g, "_");
+    const path = `${dir}/${uniqueSuffix}-${safeName}`;
 
-    // Guardar el archivo
-    await writeFile(filePath, buffer);
+    const { data, error } = await supabaseAdmin.storage
+      .from(STORAGE_BUCKET)
+      .createSignedUploadUrl(path);
+    if (error || !data) throw error;
 
-    // Generar la URL pública
-    const publicUrl = `/uploads/podcasts/${filename}`;
-    
-    return NextResponse.json({ url: publicUrl }, { status: 201 });
+    const { data: pub } = supabaseAdmin.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+
+    return NextResponse.json(
+      { bucket: STORAGE_BUCKET, path: data.path, token: data.token, publicUrl: pub.publicUrl },
+      { status: 201 }
+    );
   } catch (error) {
-    console.error("Error al subir el archivo:", error);
-    return NextResponse.json({ error: "Error al subir el archivo." }, { status: 500 });
+    console.error("Error al firmar la subida:", error);
+    return NextResponse.json({ error: "Error al preparar la subida." }, { status: 500 });
   }
 }

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import NotionEditor from "@/components/editor/NotionEditor";
 import AutoTextarea from "@/components/editor/AutoTextarea";
+import { uploadFile } from "@/lib/upload";
 
 type Selected = { type: "lesson" | "section"; id: string; data: any };
 
@@ -114,15 +115,13 @@ export default function CourseDetail() {
 
     try {
       if (audioFile) {
-        const formData = new FormData();
-        formData.append("file", audioFile);
-        const uploadRes = await fetch("/api/upload", { method: "POST", body: formData });
-        if (!uploadRes.ok) {
+        try {
+          finalAudioUrl = await uploadFile(audioFile, "podcasts");
+        } catch {
           alert("Error al subir el archivo de audio");
           setIsSaving(false);
           return;
         }
-        finalAudioUrl = (await uploadRes.json()).url;
       }
 
       const payload = { ...selectedItem.data };

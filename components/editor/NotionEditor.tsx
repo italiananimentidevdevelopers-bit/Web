@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import AutoTextarea from "./AutoTextarea";
+import { uploadFile } from "@/lib/upload";
 
 /* ------------------------------------------------------------------ */
 /* Modelo                                                              */
@@ -204,12 +205,8 @@ interface SlashMenu {
 
 type FocusRequest = { id: string; start: number | "end"; end?: number };
 
-async function uploadImage(file: File): Promise<string> {
-  const fd = new FormData();
-  fd.append("file", file);
-  const res = await fetch("/api/upload", { method: "POST", body: fd });
-  if (!res.ok) throw new Error("upload failed");
-  return (await res.json()).url;
+function uploadImage(file: File): Promise<string> {
+  return uploadFile(file, "images");
 }
 
 export default function NotionEditor({ value, onChange }: Props) {

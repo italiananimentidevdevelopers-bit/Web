@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("SUPA_POSTGRES_PRISMA_URL")      // pooled (pgbouncer) para runtime en Vercel
+  directUrl = env("SUPA_POSTGRES_URL_NON_POOLING") // conexión directa para migraciones
 }
 
 model User {
