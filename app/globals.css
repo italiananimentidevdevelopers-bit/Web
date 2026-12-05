@@ -39,3 +39,45 @@ body {
   background-color: var(--color-secondary-100);
   color: var(--color-neutral-1000);
 }
+
+/* ------------------------------------------------------------------ */
+/* Modo lectura (vista del alumno): fondo cálido tipo sepia, texto     */
+/* marrón suave y algo más de interlineado. Va fuera de las capas de  */
+/* Tailwind para poder recolorear sus utilidades dentro del panel.    */
+/* ------------------------------------------------------------------ */
+.reading-mode {
+  --sepia-bg: #f7efdc;
+  --sepia-card: #fbf5e7;
+  --sepia-text: #4a3a28;
+  --sepia-muted: #7a6650;
+  --sepia-line: #e6d6b4;
+  background-color: var(--sepia-bg);
+  border-color: var(--sepia-line);
+  color: var(--sepia-text);
+}
+.reading-mode .text-neutral-1000,
+.reading-mode .text-neutral-800,
+.reading-mode .text-neutral-700 {
+  color: var(--sepia-text);
+}
+.reading-mode .text-neutral-500,
+.reading-mode .text-neutral-400 {
+  color: var(--sepia-muted);
+}
+.reading-mode .bg-white,
+.reading-mode .bg-white\/50 {
+  background-color: var(--sepia-card);
+}
+.reading-mode .border-secondary-200\/40,
+.reading-mode .border-secondary-200\/30 {
+  border-color: var(--sepia-line);
+}
+.reading-mode .bg-secondary-200\/20 {
+  background-color: #efe2c4;
+}
+.reading-mode .bg-secondary-100 {
+  background-color: #f1e6cc;
+}
+.reading-mode p {
+  line-height: 1.85;
+}

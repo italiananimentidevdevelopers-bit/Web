@@ -26,6 +26,8 @@ export const metadata: Metadata = {
   },
 };
 
+import AuthProvider from "./providers/AuthProvider";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -35,10 +37,12 @@ export default function RootLayout({
     <html
       lang="it"
       className={`${inter.variable} ${vollkorn.variable} ${sourceSans.variable} h-full antialiased scroll-smooth`}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col font-inter bg-secondary-100 text-neutral-1000">
-        {children}
-        <Script src="https://identity.netlify.com/v1/netlify-identity-widget.js" strategy="beforeInteractive" />
+        <AuthProvider>
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

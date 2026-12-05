@@ -1,57 +1,53 @@
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
+import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "../../auth/[...nextauth]/route";
 
-export async function GET(
-  request: Request,
+export async function PUT(
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const session = await getServerSession(authOptions);
+  
+  if (!session || ((session.user as any).role !== "PROFESOR" && (session.user as any).role !== "ADMIN")) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
   try {
     const { id } = await params;
-    const lessonsDir = path.join(process.cwd(), "content", "lessons");
-    const filePath = path.join(lessonsDir, `${id}.md`);
+    const body = await req.json();
+    const { title, description, audioUrl } = body;
 
-    if (!fs.existsSync(filePath)) {
-      return NextResponse.json({ error: "Lección no encontrada" }, { status: 404 });
-    }
+    const dataToUpdate: any = {};
+    if (title !== undefined) dataToUpdate.title = title;
+    if (description !== undefined) dataToUpdate.description = description;
+    if (audioUrl !== undefined) dataToUpdate.audioUrl = audioUrl;
 
-    const fileContent = fs.readFileSync(filePath, "utf8");
-
-    const parts = fileContent.split("---");
-    if (parts.length < 3) {
-      return NextResponse.json({ error: "Formato de lección inválido" }, { status: 400 });
-    }
-
-    const frontmatterRaw = parts[1];
-    const bodyRaw = parts.slice(2).join("---").trim();
-
-    const meta: Record<string, string> = {};
-    const lines = frontmatterRaw.split("\n");
-    for (const line of lines) {
-      const match = line.match(/^([^:]+):\s*(.*)$/);
-      if (match) {
-        let val = match[2].trim();
-        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-          val = val.substring(1, val.length - 1);
-        }
-        meta[match[1].trim()] = val;
-      }
-    }
-
-    return NextResponse.json({
-      meta: {
-        id: meta.id || id,
-        title: meta.title || "",
-        module: meta.module || "Otros",
-        order: Number(meta.order) || 99,
-        sectionTitle: meta.sectionTitle || "",
-        subheading: meta.subheading || "",
-        quote: meta.quote || "",
-        pdf: meta.pdf || "",
-      },
-      body: bodyRaw,
+    const lesson = await prisma.lesson.update({
+      where: { id },
+      data: dataToUpdate,
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+
+    return NextResponse.json(lesson, { status: 200 });
+  } catch (error) {
+    return NextResponse.json({ error: "Error al actualizar la lección" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getServerSession(authOptions);
+  if (!session || ((session.user as any).role !== "PROFESOR" && (session.user as any).role !== "ADMIN")) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
+  try {
+    const { id } = await params;
+    await prisma.lesson.delete({ where: { id } });
+    return NextResponse.json({ success: true }, { status: 200 });
+  } catch (error) {
+    return NextResponse.json({ error: "Error al eliminar la lección" }, { status: 500 });
   }
 }

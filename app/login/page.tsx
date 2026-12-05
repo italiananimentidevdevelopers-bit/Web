@@ -3,12 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { signIn, useSession } from 'next-auth/react';
 
 const imgFrame68 = "/assets/30b706c6f89433e8d7cf6bfe5355df2f18790934.png";
 const imgGroup = "/assets/af9a1eb55b3b43dcf0d08101e38346021139cf23.svg";
 
 export default function Login() {
   const router = useRouter();
+  const { data: session, status } = useSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,43 +18,37 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Si ya hay usuario logueado en Identity, lo mandamos al área privada
-    const netlifyIdentity = (window as any).netlifyIdentity;
-    if (netlifyIdentity) {
-      netlifyIdentity.init();
-      if (netlifyIdentity.currentUser()) {
+    if (status === "authenticated" && session?.user) {
+      const role = (session.user as any).role;
+      if (role === "PROFESOR" || role === "ADMIN") {
+        router.push("/profesor");
+      } else {
         router.push("/estudiante_test");
       }
     }
-  }, [router]);
+  }, [status, session, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
-    const netlifyIdentity = (window as any).netlifyIdentity;
-    if (!netlifyIdentity) {
-      setError("Sistema de autenticación todavía no cargado. Intenta de nuevo.");
-      setLoading(false);
-      return;
-    }
+    const res = await signIn("credentials", {
+      redirect: false,
+      email,
+      password,
+    });
 
-    try {
-      // Netlify Identity provee la librería GoTrue nativamente bajo 'gotrue'
-      await netlifyIdentity.gotrue.login(email, password, true);
-
-      // Lanzar el evento global por si el widget necesita saberlo y navegar
-      window.dispatchEvent(new Event('netlifyIdentityLogin'));
-      router.push("/estudiante_test");
-    } catch (err: any) {
-      console.error("Error logging in:", err);
-      // Extraemos el error descriptivo de GoTrue si existe
-      setError(err?.json?.error_description || err?.message || "Email o contraseña incorrectos.");
-    } finally {
+    if (res?.error) {
+      setError(res.error);
       setLoading(false);
     }
+    // Si no hay error, el useEffect detectará el cambio de status y hará la redirección correspondiente.
   };
+
+  if (status === "loading") {
+    return <div className="min-h-screen bg-neutral-100 flex items-center justify-center">Cargando...</div>;
+  }
 
   return (
     <div className="bg-neutral-100 flex flex-col md:flex-row items-stretch relative min-h-screen w-full">
@@ -121,38 +117,12 @@ export default function Login() {
           </div>
 
           <button
-            type="button"
-            onClick={() => {
-              // Si el usuario quiere restaurar contraseña, abrimos el widget oficial sólo para el módulo de recuperación
-              const netlifyIdentity = (window as any).netlifyIdentity;
-              if (netlifyIdentity) {
-                netlifyIdentity.open();
-              }
-            }}
-            className="font-inter font-medium text-[16px] text-primary-full hover:underline mt-[-8px] text-left appearance-none bg-transparent border-none cursor-pointer p-0"
-          >
-            Olvidaste tu contraseña
-          </button>
-
-          <button
             type="submit"
             disabled={loading}
             className="bg-primary-full border border-primary-full text-inverse font-inter font-normal text-[16px] leading-[24px] p-m rounded-m w-full mt-4 hover:opacity-90 transition cursor-pointer flex justify-center items-center disabled:opacity-50"
           >
             {loading ? "Cargando..." : "Login"}
           </button>
-
-          {/* Ocultamos el div de crear cuenta porque los administradores controlan los accesos */}
-          {/*
-          <div className="flex font-inter font-medium gap-2 items-center justify-center text-[16px] w-full mt-6">
-            <span className="text-secondary-300">
-              ¿No tienes una cuenta?
-            </span>
-            <a href="#" className="text-primary-full hover:underline">
-              Crear cuenta
-            </a>
-          </div>
-          */}
         </form>
       </div>
     </div>

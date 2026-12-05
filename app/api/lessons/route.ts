@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "../auth/[...nextauth]/route";
 import fs from "fs";
 import path from "path";
 
@@ -29,7 +32,6 @@ export async function GET() {
       }
     }
 
-    // Ordenar de forma ascendente por el campo 'order'
     lessons.sort((a, b) => a.order - b.order);
 
     return NextResponse.json(lessons);
@@ -55,4 +57,44 @@ function parseFrontmatter(content: string) {
     }
   }
   return meta;
+}
+
+export async function POST(req: Request) {
+  const session = await getServerSession(authOptions);
+  
+  if (!session || ((session.user as any).role !== "PROFESOR" && (session.user as any).role !== "ADMIN")) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const { courseId, title, description, audioUrl, order } = body;
+
+    if (!courseId || !title) {
+      return NextResponse.json({ error: "El ID del curso y el título son obligatorios" }, { status: 400 });
+    }
+
+    let nextOrder = order;
+    if (nextOrder === undefined) {
+      const lastLesson = await prisma.lesson.findFirst({
+        where: { courseId },
+        orderBy: { order: "desc" }
+      });
+      nextOrder = lastLesson ? lastLesson.order + 1 : 1;
+    }
+
+    const lesson = await prisma.lesson.create({
+      data: {
+        title,
+        description,
+        audioUrl,
+        order: nextOrder,
+        courseId
+      },
+    });
+
+    return NextResponse.json(lesson, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ error: "Error al crear la lección" }, { status: 500 });
+  }
 }

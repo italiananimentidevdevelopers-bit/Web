@@ -177,8 +177,15 @@ export default function LessonPage() {
             <div className="relative shrink-0 size-[10px]"><img alt="Dot Inactive" className="absolute block inset-0 max-w-none size-full" src={imgDotInactive} /></div>
             <span className="font-normal text-[16px] leading-[24px] text-secondary-full">Inicio</span>
           </Link>
+          <div className="flex flex-col gap-1 w-full border-t border-secondary-200/20 pt-3">
+             <p className="font-semibold text-[12px] leading-[18px] text-[#8aa2ba] px-[10px] uppercase tracking-wider mb-1">Adicionales</p>
+             <Link href="/campus/podcasts" className="flex gap-[10px] items-center p-[10px] w-full rounded-lg text-left cursor-pointer transition-all duration-200 hover:bg-secondary-100/60 font-normal">
+                <div className="relative shrink-0 size-[10px]"><img alt="Dot Inactive" className="absolute block inset-0 max-w-none size-full" src={imgDotInactive} /></div>
+                <span className="text-[16px] leading-[24px] text-secondary-full truncate w-full">Pódcast</span>
+             </Link>
+          </div>
           {Object.entries(grouped).map(([modName, modLessons]) => (
-            <div key={modName} className="flex flex-col gap-1 w-full border-t border-secondary-200/20 pt-3 first:border-0 first:pt-0">
+            <div key={modName} className="flex flex-col gap-1 w-full border-t border-secondary-200/20 pt-3">
               <p className="font-semibold text-[12px] leading-[18px] text-[#8aa2ba] px-[10px] uppercase tracking-wider mb-1">{modName}</p>
               {modLessons.map((les) => (
                 <Link
