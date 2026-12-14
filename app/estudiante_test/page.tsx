@@ -111,16 +111,29 @@ export default function EstudianteTestPage() {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
+  // Vista previa para profesores/admin: /estudiante_test?preview=<courseId>
+  const [previewId, setPreviewId] = useState<string | null>(null);
+
   const fetchCoursesList = async () => {
     try {
-      const res = await fetch("/api/student/courses");
-      const json = await res.json();
-      const data = Array.isArray(json) ? json : [];
+      const pid = new URLSearchParams(window.location.search).get("preview");
+      setPreviewId(pid);
+
+      let data: any[];
+      if (pid) {
+        // /api/courses/[id] ya exige rol PROFESOR o ADMIN
+        const res = await fetch(`/api/courses/${pid}`);
+        data = res.ok ? [await res.json()] : [];
+      } else {
+        const res = await fetch("/api/student/courses");
+        const json = await res.json();
+        data = Array.isArray(json) ? json : [];
+      }
       setCourses(data);
 
       if (data.length > 0) {
         // Recuperar el último curso elegido; si ya no está asignado, usar el primero.
-        const savedId = window.localStorage.getItem(ACTIVE_COURSE_KEY);
+        const savedId = pid ?? window.localStorage.getItem(ACTIVE_COURSE_KEY);
         const initial = data.find((c: any) => c.id === savedId) ?? data[0];
         setActiveCourse(initial);
         setActiveLesson(initial.lessons?.[0] ?? null);
@@ -158,7 +171,7 @@ export default function EstudianteTestPage() {
     setActiveLesson(course.lessons?.[0] ?? null);
     setActiveSection(null);
     setActiveFootnoteId(null);
-    window.localStorage.setItem(ACTIVE_COURSE_KEY, course.id);
+    if (!previewId) window.localStorage.setItem(ACTIVE_COURSE_KEY, course.id);
   };
 
   const handleLessonSelect = (course: any, lesson: any) => {
@@ -318,6 +331,20 @@ export default function EstudianteTestPage() {
         immersive ? "bg-[#f7efdc] gap-0 p-0" : "bg-secondary-100 gap-[10px] p-[10px]"
       }`}
     >
+      {/* Aviso de vista previa */}
+      {previewId && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-secondary-full text-white pl-4 pr-2 py-2 rounded-full shadow-2xl flex items-center gap-3 text-sm">
+          <span className="size-2 rounded-full bg-primary-full animate-pulse" />
+          <span className="font-semibold">Vista previa del alumno</span>
+          <button
+            onClick={() => window.close()}
+            className="bg-white/10 hover:bg-white/20 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer"
+          >
+            Cerrar
+          </button>
+        </div>
+      )}
+
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-50 bg-secondary-full text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 border border-secondary-200/10 animate-slide-in">

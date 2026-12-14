@@ -99,6 +99,10 @@ export default function ProfesorLayout({ children }: { children: React.ReactNode
             <img alt="Dot" className="shrink-0 size-[10px]" src={imgDotInactive} />
             <span className="font-normal text-[16px] leading-[24px] text-secondary-full">Alumnos</span>
           </Link>
+          <Link href="/profesor/pagos" className="flex gap-[10px] items-center p-[10px] w-full rounded-lg hover:bg-secondary-100/60 transition-colors">
+            <img alt="Dot" className="shrink-0 size-[10px]" src={imgDotInactive} />
+            <span className="font-normal text-[16px] leading-[24px] text-secondary-full">Pagos</span>
+          </Link>
         </div>
 
         <div className="mt-auto border-t border-secondary-200/60 pt-4 flex flex-col gap-3">

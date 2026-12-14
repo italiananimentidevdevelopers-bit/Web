@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { CURRENCIES, FREQ_LABEL, FREQUENCIES, type Frequency } from "@/lib/payments";
+
+type FeeDraft = { amount: string; currency: string; frequency: Frequency };
 
 interface StudentDrawerProps {
   isOpen: boolean;
@@ -17,6 +20,8 @@ export default function StudentDrawer({ isOpen, onClose, onSuccess, student, cou
   const [newPhone, setNewPhone] = useState("");
   const [newIsPresential, setNewIsPresential] = useState(false);
   const [newCourseIds, setNewCourseIds] = useState<string[]>([]);
+  // Cuota por curso (monto, moneda, frecuencia)
+  const [fees, setFees] = useState<Record<string, FeeDraft>>({});
 
   useEffect(() => {
     if (isOpen) {
@@ -27,6 +32,14 @@ export default function StudentDrawer({ isOpen, onClose, onSuccess, student, cou
         setNewPhone(student.phone || "");
         setNewIsPresential(student.isPresential || false);
         setNewCourseIds(student.courses?.map((c: any) => c.id) || []);
+        setFees(
+          Object.fromEntries(
+            (student.fees || []).map((f: any) => [
+              f.courseId,
+              { amount: String(Number(f.amount)), currency: f.currency, frequency: f.frequency },
+            ])
+          )
+        );
       } else {
         setNewName("");
         setNewEmail("");
@@ -34,9 +47,17 @@ export default function StudentDrawer({ isOpen, onClose, onSuccess, student, cou
         setNewPhone("");
         setNewIsPresential(false);
         setNewCourseIds([]);
+        setFees({});
       }
     }
   }, [isOpen, student]);
+
+  // Moneda por defecto para una cuota nueva: la que ya use el alumno en otro curso
+  const defaultCurrency = Object.values(fees).find((f) => f.currency)?.currency || "EUR";
+  const feeOf = (courseId: string): FeeDraft =>
+    fees[courseId] ?? { amount: "", currency: defaultCurrency, frequency: "MENSUAL" };
+  const updateFee = (courseId: string, patch: Partial<FeeDraft>) =>
+    setFees((prev) => ({ ...prev, [courseId]: { ...feeOf(courseId), ...patch } }));
 
   const toggleNewCourseSelection = (courseId: string) => {
     setNewCourseIds(prev =>
@@ -53,7 +74,8 @@ export default function StudentDrawer({ isOpen, onClose, onSuccess, student, cou
         name: newName, 
         phone: newPhone,
         isPresential: newIsPresential,
-        courseIds: newCourseIds
+        courseIds: newCourseIds,
+        fees: newCourseIds.map((courseId) => ({ courseId, ...feeOf(courseId) })),
       };
 
       if (!student) {
@@ -162,19 +184,58 @@ export default function StudentDrawer({ isOpen, onClose, onSuccess, student, cou
             </div>
 
             <div className="flex flex-col gap-2 mt-2">
-              <label className="text-sm font-bold text-secondary-full">Asignar Cursos</label>
-              <div className="flex flex-col gap-2 max-h-[150px] overflow-y-auto border border-secondary-200 rounded-lg p-2 bg-white">
+              <div>
+                <label className="text-sm font-bold text-secondary-full">Cursos y cuota</label>
+                <p className="text-xs text-neutral-500">Marca los cursos del alumno y, si quieres, el valor de su cuota. Se usará al registrar pagos.</p>
+              </div>
+              <div className="flex flex-col gap-1 max-h-[360px] overflow-y-auto border border-secondary-200 rounded-lg p-2 bg-white">
                 {courses.length === 0 ? (
                   <p className="text-sm text-neutral-400 italic p-2">No hay cursos creados.</p>
                 ) : (
-                  courses.map(course => (
-                    <label key={course.id} className="flex items-center gap-3 p-2 hover:bg-secondary-50 rounded-lg cursor-pointer transition">
-                      <input type="checkbox" checked={newCourseIds.includes(course.id)} onChange={() => toggleNewCourseSelection(course.id)} className="size-4 text-primary-full rounded focus:ring-primary-full" />
-                      <span className="text-sm font-medium text-secondary-full truncate">{course.title}</span>
-                    </label>
-                  ))
+                  courses.map(course => {
+                    const checked = newCourseIds.includes(course.id);
+                    const fee = feeOf(course.id);
+                    return (
+                      <div key={course.id} className={`rounded-lg transition ${checked ? "bg-secondary-50 border border-secondary-200/70" : "border border-transparent"}`}>
+                        <label className="flex items-center gap-3 p-2 hover:bg-secondary-50 rounded-lg cursor-pointer transition">
+                          <input type="checkbox" checked={checked} onChange={() => toggleNewCourseSelection(course.id)} className="size-4 text-primary-full rounded focus:ring-primary-full" />
+                          <span className="text-sm font-medium text-secondary-full truncate">{course.title}</span>
+                        </label>
+                        {checked && (
+                          <div className="grid grid-cols-[1fr_72px_110px] gap-2 px-2 pb-2 pl-9">
+                            <input
+                              inputMode="decimal"
+                              placeholder="Cuota (opcional)"
+                              aria-label={`Cuota de ${course.title}`}
+                              value={fee.amount}
+                              onChange={(e) => updateFee(course.id, { amount: e.target.value })}
+                              className="border border-secondary-300 rounded-md px-2 py-1.5 text-sm outline-none focus:border-secondary-full transition bg-white min-w-0"
+                            />
+                            <input
+                              list="drawer-currency-codes"
+                              aria-label="Moneda"
+                              maxLength={3}
+                              value={fee.currency}
+                              onChange={(e) => updateFee(course.id, { currency: e.target.value.toUpperCase().replace(/[^A-Z]/g, "") })}
+                              required={!!fee.amount.trim()}
+                              className="border border-secondary-300 rounded-md px-2 py-1.5 text-sm font-semibold uppercase outline-none focus:border-secondary-full transition bg-white min-w-0"
+                            />
+                            <select
+                              aria-label="Frecuencia"
+                              value={fee.frequency}
+                              onChange={(e) => updateFee(course.id, { frequency: e.target.value as Frequency })}
+                              className="border border-secondary-300 rounded-md px-1.5 py-1.5 text-sm outline-none focus:border-secondary-full transition bg-white min-w-0"
+                            >
+                              {FREQUENCIES.map((f) => <option key={f} value={f}>{FREQ_LABEL[f]}</option>)}
+                            </select>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
                 )}
               </div>
+              <datalist id="drawer-currency-codes">{CURRENCIES.map((c) => <option key={c} value={c} />)}</datalist>
             </div>
           </form>
         </div>

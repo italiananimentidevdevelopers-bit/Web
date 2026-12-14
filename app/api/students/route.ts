@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import bcrypt from "bcryptjs";
+import { parseFees } from "@/lib/staff";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -15,6 +16,7 @@ export async function GET() {
     where: { role: "ALUMNO" },
     include: {
       courses: true, // Incluye los cursos asignados a cada alumno
+      fees: true, // Cuota acordada por curso
     },
     orderBy: { name: "asc" },
   });
@@ -33,6 +35,13 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { name, email, password, phone, isPresential, courseIds } = body;
 
+    const parsedFees = parseFees(body.fees);
+    if ("error" in parsedFees) {
+      return NextResponse.json({ error: parsedFees.error }, { status: 400 });
+    }
+    const assigned = Array.isArray(courseIds) ? courseIds : [];
+    const fees = parsedFees.fees.filter((f) => assigned.includes(f.courseId));
+
     if (!name || !email || !password) {
       return NextResponse.json({ error: "Nombre, email y contraseña son obligatorios" }, { status: 400 });
     }
@@ -45,6 +54,7 @@ export async function POST(req: Request) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Alumno, cursos y cuotas en una sola escritura (atómica)
     const student = await prisma.user.create({
       data: {
         name,
@@ -54,12 +64,11 @@ export async function POST(req: Request) {
         phone: phone || null,
         isPresential: isPresential || false,
         courses: {
-          connect: Array.isArray(courseIds) ? courseIds.map((id: string) => ({ id })) : []
-        }
+          connect: assigned.map((id: string) => ({ id })),
+        },
+        fees: { create: fees },
       },
-      include: {
-        courses: true
-      }
+      include: { courses: true, fees: true },
     });
 
     return NextResponse.json(student, { status: 201 });
